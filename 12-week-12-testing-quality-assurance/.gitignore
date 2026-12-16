@@ -46,3 +46,12 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Secrets, Environment & Keystores
+.env
+.env.*
+key.properties
+*.jks
+*.keystore
+*.p12
+*.pem
