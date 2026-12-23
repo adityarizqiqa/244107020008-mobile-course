@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "706691106033",
+    "project_id": "polinema-notes-beta",
+    "storage_bucket": "polinema-notes-beta.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:706691106033:android:8960b596bebb1569ec9550",
+        "android_client_info": {
+          "package_name": "com.polinema.clean_architecture"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAYkK0mbrFYPVxWf-efITK12QechQNdq8g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

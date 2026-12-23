@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/format.dart';
+import '../../../../core/telemetry/telemetry_service.dart';
 import '../../domain/entities/note.dart';
 import '../providers/notes_providers.dart';
 
@@ -31,7 +32,12 @@ class _NotesPageState extends ConsumerState<NotesPage> {
     super.dispose();
   }
 
-  void _openAiChat() => context.push('/ai-chat');
+  void _openAiChat() {
+    ref
+        .read(telemetryServiceProvider)
+        .logEvent('ai_assistant_opened', parameters: {'screen_name': 'notes'});
+    context.push('/ai-chat');
+  }
 
   void _refreshNotes() {
     ref.invalidate(notesProvider);
@@ -74,6 +80,27 @@ class _NotesPageState extends ConsumerState<NotesPage> {
             icon: const Icon(Icons.refresh),
             onPressed: _refreshNotes,
           ),
+          if (kEnableTelemetryTest)
+            PopupMenuButton<String>(
+              key: const Key('beta_telemetry_menu'),
+              tooltip: 'Uji Telemetry Beta',
+              icon: const Icon(Icons.bug_report_outlined),
+              onSelected: _handleTelemetryTestAction,
+              itemBuilder: (context) => const [
+                PopupMenuItem(
+                  value: 'analytics',
+                  child: Text('Kirim Event Analytics Beta'),
+                ),
+                PopupMenuItem(
+                  value: 'non_fatal',
+                  child: Text('Simulasi Error Non-Fatal'),
+                ),
+                PopupMenuItem(
+                  value: 'fatal',
+                  child: Text('Simulasi Crash Fatal (Uji)'),
+                ),
+              ],
+            ),
         ],
       ),
       body: Column(
@@ -112,14 +139,23 @@ class _NotesPageState extends ConsumerState<NotesPage> {
 
   Future<void> _handleSync() async {
     final messenger = ScaffoldMessenger.of(context);
+    final telemetry = ref.read(telemetryServiceProvider);
     try {
       final syncResult = await ref.read(syncNotesUseCaseProvider).call();
       if (syncResult.failure != null) {
+        await telemetry.logEvent(
+          'notes_synced',
+          parameters: {'screen_name': 'notes', 'status': 'failure'},
+        );
         messenger.showSnackBar(
           SnackBar(content: Text(syncResult.failure!.message)),
         );
         return;
       }
+      await telemetry.logEvent(
+        'notes_synced',
+        parameters: {'screen_name': 'notes', 'status': 'success'},
+      );
       ref.invalidate(notesProvider);
       ref.invalidate(dirtyCountProvider);
       messenger.showSnackBar(
@@ -129,8 +165,75 @@ class _NotesPageState extends ConsumerState<NotesPage> {
           ),
         ),
       );
-    } catch (e) {
+    } catch (e, stack) {
+      await telemetry.logEvent(
+        'notes_synced',
+        parameters: {'screen_name': 'notes', 'status': 'failure'},
+      );
+      await telemetry.recordNonFatalError(
+        e,
+        stack,
+        reason: 'notes_sync_unexpected_error',
+      );
       messenger.showSnackBar(SnackBar(content: Text('Gagal sinkronisasi: $e')));
+    }
+  }
+
+  Future<void> _handleTelemetryTestAction(String action) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final telemetry = ref.read(telemetryServiceProvider);
+    switch (action) {
+      case 'analytics':
+        await telemetry.logEvent(
+          'beta_feedback_sent',
+          parameters: {
+            'screen_name': 'notes',
+            'feedback_type': 'telemetry_check',
+          },
+        );
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Event beta_feedback_sent dikirim (non-PII).'),
+          ),
+        );
+      case 'non_fatal':
+        try {
+          throw StateError('Simulasi error non-fatal beta (Minggu 14)');
+        } catch (error, stack) {
+          await telemetry.recordNonFatalError(
+            error,
+            stack,
+            reason: 'beta_telemetry_verification',
+          );
+          messenger.showSnackBar(
+            const SnackBar(
+              content: Text('Error non-fatal tercatat ke Crashlytics.'),
+            ),
+          );
+        }
+      case 'fatal':
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Konfirmasi Uji Crash Fatal'),
+            content: const Text(
+              'Hanya jalankan pada perangkat uji untuk memverifikasi laporan Crashlytics.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Batal'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Picu Crash'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed == true) {
+          telemetry.triggerTestCrash();
+        }
     }
   }
 
