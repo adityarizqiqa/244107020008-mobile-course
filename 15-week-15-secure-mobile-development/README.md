@@ -6,7 +6,7 @@ Folder ini mendokumentasikan audit keamanan, hardening kode/konfigurasi, dan pen
 - [`docs/threat-model.md`](docs/threat-model.md) — inventaris 7 aset, klasifikasi data (UU No. 27/2022 PDP), ancaman OWASP Mobile Top 10 (2024), dan siklus hidup kredensial.
 - [`docs/security-review.md`](docs/security-review.md) — temuan `SEC-001` sampai `SEC-009` beserta bukti sebelum/sesudah, AI Verification Checklist, dan catatan certificate pinning.
 - [`docs/risk-register.md`](docs/risk-register.md) — risiko sisa (`RSK-01`–`RSK-07`), justifikasi penerimaan, dan skenario mini project aplikasi kampus.
-- [`screenshots/`](screenshots/) — bukti tangkapan layar yang sudah terverifikasi (`00`–`06`):
+- [`screenshots/`](screenshots/) — bukti tangkapan layar yang sudah terverifikasi (`00`–`07`):
   - `00-live-track-notes.png` — tampilan utama aplikasi di Redmi Note 9 Pro (Android 12)
   - `01-git-hygiene.png` — bukti `key.properties` terabaikan `.gitignore` dan tidak ada di riwayat Git
   - `02-flutter-analyze-test.png` — hasil `flutter analyze --fatal-infos` dan `flutter test` (`65/65` lulus)
@@ -14,7 +14,7 @@ Folder ini mendokumentasikan audit keamanan, hardening kode/konfigurasi, dan pen
   - `04-ai-settings-hardened.png` — `AiSettingsDialog` tanpa pre-fill API key tersimpan
   - `05-prompt-pii-redaction.png` — sensor PII & `AIza...` menjadi `[DATA_DISENSOR]` (mode offline)
   - `06-run-as-shared-prefs.png` — verifikasi `adb shell run-as` bahwa `FlutterSecureStorage.xml` hanya menyimpan ciphertext AES-GCM dan kosong setelah dihapus
-  - *(Menunggu manual setelah push ke GitHub)* `07-ci-security-obfuscate.png` — run GitHub Actions `Flutter CI` terbaru
+  - `07-ci-security-obfuscate.png` — GitHub Actions `Flutter CI` #4 hijau (`6m 56s`), mencakup dependency check, secret scan, analyze, test coverage, dan build APK/AAB release ter-obfuscate
 
 ## Ringkasan Hardening
 1. **Android & Jaringan:** `allowBackup="false"`, `usesCleartextTraffic="false"`, dan `network_security_config.xml` (trust system CA only) di `AndroidManifest.xml`, serta helper `buildPinnedDio` & `buildPinningPolicyInterceptor` di `lib/core/network/pinned_dio_io.dart` (domain pihak ketiga Gemini tidak di-pin).
