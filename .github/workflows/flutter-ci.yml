@@ -39,6 +39,16 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Check outdated direct dependencies
+        run: flutter pub outdated --no-transitive || true
+
+      - name: Scan for hardcoded API keys in lib/
+        run: |
+          if grep -RIn --exclude=firebase_options.dart -E 'AIza[0-9A-Za-z_-]{20,}|BEGIN (RSA |EC |)PRIVATE KEY' lib/; then
+            echo "Potential hardcoded secret detected."
+            exit 1
+          fi
+
       - name: Check code formatting
         run: dart format --output=none --set-exit-if-changed .
 
@@ -49,10 +59,10 @@ jobs:
         run: flutter test --coverage
 
       - name: Build release APK
-        run: flutter build apk --release
+        run: flutter build apk --release --obfuscate --split-debug-info=build/symbols
 
       - name: Build release App Bundle
-        run: flutter build appbundle --release
+        run: flutter build appbundle --release --obfuscate --split-debug-info=build/symbols
 
       - name: Upload Android build artifacts
         uses: actions/upload-artifact@v4

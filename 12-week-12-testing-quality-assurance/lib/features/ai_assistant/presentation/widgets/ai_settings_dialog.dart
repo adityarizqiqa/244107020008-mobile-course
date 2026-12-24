@@ -14,7 +14,6 @@ class AiSettingsDialog extends ConsumerStatefulWidget {
 class _AiSettingsDialogState extends ConsumerState<AiSettingsDialog> {
   late final TextEditingController _controller;
   bool _obscure = true;
-  bool _initialized = false;
   String? _validationError;
 
   @override
@@ -38,11 +37,6 @@ class _AiSettingsDialogState extends ConsumerState<AiSettingsDialog> {
     final keyState = ref.watch(apiKeyProvider);
     final existingKey = keyState.value;
 
-    if (!_initialized && existingKey != null) {
-      _controller.text = existingKey;
-      _initialized = true;
-    }
-
     return AlertDialog(
       title: const Text('Pengaturan Gemini API Key'),
       content: _buildContent(existingKey),
@@ -65,9 +59,14 @@ class _AiSettingsDialogState extends ConsumerState<AiSettingsDialog> {
           key: const Key('gemini_api_key_field'),
           controller: _controller,
           obscureText: _obscure,
+          enableSuggestions: false,
+          autocorrect: false,
+          enableIMEPersonalizedLearning: false,
           decoration: InputDecoration(
             labelText: 'Gemini API Key',
-            hintText: 'AIza...',
+            hintText: existingKey != null && existingKey.isNotEmpty
+                ? 'Masukkan kunci baru untuk mengganti'
+                : 'AIza...',
             errorText: _validationError,
             border: const OutlineInputBorder(),
             suffixIcon: IconButton(

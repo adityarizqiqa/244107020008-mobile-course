@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 
 import '../../../../core/failures.dart';
 import '../../../../core/network/dio_factory.dart';
+import '../../../../core/security/security_logger.dart';
 
 /// Remote datasource calling Google Gemini 3.5 Flash-Lite SSE streaming API.
 class GeminiRemoteDataSource {
@@ -67,9 +68,12 @@ class GeminiRemoteDataSource {
         ),
       );
     } catch (e) {
+      logDebugRedacted('Gemini unexpected error: $e', name: 'ai.remote');
       yield (
         textChunk: '',
-        failure: NetworkFailure('Terjadi kesalahan tak terduga: $e'),
+        failure: const NetworkFailure(
+          'Terjadi kesalahan saat menghubungi layanan AI.',
+        ),
       );
     }
   }
@@ -167,8 +171,15 @@ class GeminiRemoteDataSource {
         'Koneksi internet terputus atau timeout. Gunakan Mode Offline.',
       );
     }
-    final summary = detail.isNotEmpty ? detail : 'HTTP ${status ?? '-'}';
-    return NetworkFailure('Gagal terhubung ke Gemini API: $summary');
+    if (detail.isNotEmpty) {
+      logDebugRedacted(
+        'Gemini HTTP ${status ?? '-'}: $detail',
+        name: 'ai.remote',
+      );
+    }
+    return NetworkFailure(
+      'Gagal terhubung ke Gemini API (HTTP ${status ?? '-'}).',
+    );
   }
 
   bool _isInvalidApiKeyError(String detail) {
@@ -196,7 +207,7 @@ class GeminiRemoteDataSource {
           decoded.first is Map<String, dynamic>) {
         return _parseErrorMap(decoded.first as Map<String, dynamic>);
       }
-      return raw.trim();
+      return '';
     } catch (_) {
       return '';
     }

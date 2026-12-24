@@ -1,4 +1,5 @@
 import '../../../../core/failures.dart';
+import '../../../../core/security/security_logger.dart';
 import '../../domain/entities/chat_message.dart';
 import '../../domain/repositories/ai_repository.dart';
 import '../datasources/ai_local_cache_datasource.dart';
@@ -14,7 +15,7 @@ class AiRepositoryImpl implements AiRepository {
     required this._remoteDataSource,
   });
 
-  final ApiKeySecureStorage _secureStorage;
+  final ApiKeyStore _secureStorage;
   final AiLocalCacheDataSource _cacheDataSource;
   final GeminiRemoteDataSource _remoteDataSource;
 
@@ -31,9 +32,10 @@ class AiRepositoryImpl implements AiRepository {
       final cached = await _cacheDataSource.getCachedResponse(hash);
       return (cachedText: cached, failure: null);
     } catch (e) {
+      logDebugRedacted('Cache read failed: $e', name: 'ai.repository');
       return (
         cachedText: null,
-        failure: LocalFailure('Gagal membaca cache lokal: $e'),
+        failure: const LocalFailure('Gagal membaca cache lokal.'),
       );
     }
   }
@@ -136,9 +138,10 @@ class AiRepositoryImpl implements AiRepository {
       final key = await _secureStorage.readApiKey();
       return (apiKey: key, failure: null);
     } catch (e) {
+      logDebugRedacted('Secure storage read failed: $e', name: 'ai.repository');
       return (
         apiKey: null,
-        failure: LocalFailure('Gagal membaca API Key aman: $e'),
+        failure: const LocalFailure('Gagal membaca API Key aman.'),
       );
     }
   }
@@ -149,9 +152,13 @@ class AiRepositoryImpl implements AiRepository {
       await _secureStorage.saveApiKey(apiKey);
       return (success: true, failure: null);
     } catch (e) {
+      logDebugRedacted(
+        'Secure storage write failed: $e',
+        name: 'ai.repository',
+      );
       return (
         success: false,
-        failure: LocalFailure('Gagal menyimpan API Key aman: $e'),
+        failure: const LocalFailure('Gagal menyimpan API Key aman.'),
       );
     }
   }
@@ -162,9 +169,13 @@ class AiRepositoryImpl implements AiRepository {
       await _secureStorage.deleteApiKey();
       return (success: true, failure: null);
     } catch (e) {
+      logDebugRedacted(
+        'Secure storage delete failed: $e',
+        name: 'ai.repository',
+      );
       return (
         success: false,
-        failure: LocalFailure('Gagal menghapus API Key: $e'),
+        failure: const LocalFailure('Gagal menghapus API Key.'),
       );
     }
   }
@@ -181,12 +192,13 @@ class AiRepositoryImpl implements AiRepository {
         failure: null,
       );
     } catch (e) {
+      logDebugRedacted('Quota read failed: $e', name: 'ai.repository');
       return (
         status: const AiQuotaStatus(
           usedToday: 0,
           dailyLimit: AiRepository.maxDailyQuota,
         ),
-        failure: LocalFailure('Gagal membaca status kuota harian: $e'),
+        failure: const LocalFailure('Gagal membaca status kuota harian.'),
       );
     }
   }

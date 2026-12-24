@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/format.dart';
+import '../../../../core/security/security_logger.dart';
 import '../../../../core/telemetry/telemetry_service.dart';
 import '../../domain/entities/note.dart';
 import '../providers/notes_providers.dart';
@@ -175,7 +176,12 @@ class _NotesPageState extends ConsumerState<NotesPage> {
         stack,
         reason: 'notes_sync_unexpected_error',
       );
-      messenger.showSnackBar(SnackBar(content: Text('Gagal sinkronisasi: $e')));
+      logDebugRedacted('Notes sync failed: $e', name: 'notes.sync');
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Gagal sinkronisasi catatan. Silakan coba lagi.'),
+        ),
+      );
     }
   }
 
